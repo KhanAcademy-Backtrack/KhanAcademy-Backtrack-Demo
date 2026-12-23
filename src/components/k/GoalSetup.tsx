@@ -1,4 +1,6 @@
 'use client';
+import StudyNotebook from './StudyNotebook';
+import './study-desk.css';
 import {Headline} from './Headline';
 import {useMemo,useRef,useState,useEffect} from 'react';
 import {useProgram} from './ProgramProvider';
@@ -28,7 +30,7 @@ export function GoalSetup({onSaved,onCancel,onBrowse,entry=false,modal=false}:{o
  const [cet,setCet]=useState<CETPreferences>(()=>{if(s.setup?.cet)return s.setup.cet;const exam=s.setup?.goal==='exam'?s.setup.exam:s.pledge?.exam;return exam?{general:false,targets:[{key:exam,exam,name:EXAMS[exam].name,date:s.setup?.goal==='exam'?s.setup.targetDate:s.pledge?.examDate}]}:{general:true,targets:[]};}),[program,setProgram]=useState(s.bridgeProgram??''),[concept,setConcept]=useState(s.setup?.concept??'');
  const [error,setError]=useState('');
  const heading=useRef<HTMLHeadingElement>(null),cetFields=useRef<HTMLDivElement>(null),scroller=useRef<HTMLDivElement>(null);
- useEffect(()=>{heading.current?.focus({preventScroll:true});if(step>0){if(scroller.current)scroller.current.scrollTop=0;else heading.current?.closest<HTMLElement>('[data-goal-setup]')?.scrollIntoView({block:'start',behavior:'instant'});}setError('');},[step]);
+ useEffect(()=>{heading.current?.focus({preventScroll:true});if(scroller.current)scroller.current.scrollTop=0;else if(step>0){heading.current?.closest<HTMLElement>('[data-goal-setup]')?.scrollIntoView({block:'start',behavior:'instant'});}setError('');},[step]);
  const topics=useMemo(()=>CONCEPTS.map(c=>({id:c.id,label:c.title,category:c.subtest==='science'?c.area:c.subtest==='math'?'Math':c.subtest==='language'?'Language':'Reading',search:c.area})),[]);
  const Title=modal?'h2':'h1';
  const title=step===0?'What would you like to work on?':step===1?goal==='exam'?'Which exams are on your list?':goal==='college'?'What will you study?':'Choose a subject and topic':'What should we call you?';
@@ -70,11 +72,24 @@ export function GoalSetup({onSaved,onCancel,onBrowse,entry=false,modal=false}:{o
  </>;
  const actions=step===0?onBrowse&&<button aria-label="I’m just browsing" onClick={onBrowse} className={cx(tile,'flex min-h-12 w-full items-center justify-center gap-2 px-4 py-2 text-center')}><span className="font-bold"><Headline>I’m just browsing</Headline></span></button>
   :<><button className={cx(btn.ghost,'min-h-12')} onClick={()=>setStep(x=>x-1)}><Headline>Back</Headline></button>{step===2&&askName&&<button type="button" className={cx(btn.quiet,'min-h-12 max-[359px]:px-2')} onClick={()=>save(true)}>Skip</button>}<button className={cx(btn.primary,cta,'flex-1 sm:ml-auto sm:min-w-56 sm:flex-none',step===2&&askName&&'basis-full sm:basis-auto')} onClick={step===2?()=>save():advance}><Headline>{step===2?'Show my study space':'Continue'}</Headline></button></>;
- /** As the first-visit picker it fills the screen in white, so nothing behind it competes for attention. */
- if(modal)return <div data-goal-setup className="flex h-full min-h-0 flex-col bg-white text-navy">
-  <div className="shrink-0 border-b border-line"><div className="mx-auto flex h-16 max-w-2xl items-center gap-3 px-3 sm:gap-5 sm:px-6"><span className="shrink-0"><Wordmark small compact/></span>{progress}{close}</div></div>
-  <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain"><div className="mx-auto w-full max-w-xl px-5 pb-8 pt-6 sm:pt-12">{intro}{body}</div></div>
-  {actions&&<div className="shrink-0 border-t border-line bg-white pb-[env(safe-area-inset-bottom)]"><div className="mx-auto flex w-full max-w-xl flex-wrap gap-2 px-5 py-3">{actions}</div></div>}
+ if(modal)return <div data-goal-setup className="study-desk text-navy" data-step={step}>
+  <div className="desk-wrap">
+   <div className="desk-illustration"><div className="desk-brand"><Wordmark onDark/></div><StudyNotebook/></div>
+   <div className="desk-page">
+    <div className="desk-top"><span aria-hidden="true">{step+1} / {totalSteps}</span>{progress}{close}</div>
+    <div ref={scroller} className="desk-body">
+     <div key={step} className="desk-content">
+      {step===0 ? <>
+       <Title ref={heading} id="goal-dialog-title" tabIndex={-1} className="focus:outline-none">{title}</Title>
+       <p className="desk-note">Choose a goal to start with a Khan Academy lesson. You can switch goals anytime.</p>
+      </> : intro}
+      {body}
+      {step===0&&actions&&<div className="desk-browse">{actions}</div>}
+     </div>
+    </div>
+    {step>0&&actions&&<div className="desk-actions">{actions}</div>}
+   </div>
+  </div>
  </div>;
  return <Sheet as="div" data-goal-setup className="min-w-0 scroll-mt-20 overflow-hidden bg-white p-0 sm:p-0">
   <div className="flex items-center gap-3 border-b border-line px-5 py-3 sm:px-7">{progress}{close}</div>
